@@ -1,0 +1,21 @@
+[Unit]
+Description=Autoclave Remote Control Service
+After=network.target
+
+[Service]
+Type=simple
+User=medifocal
+WorkingDirectory=/home/medifocal/medifocal-autoclave
+ExecStart=/usr/bin/python3 /home/medifocal/medifocal-autoclave/scripts/autoclave_sync_remote.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+
+
+
+
+

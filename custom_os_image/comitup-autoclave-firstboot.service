@@ -1,0 +1,11 @@
+[Unit]
+Description=Medifocal Autoclave First Boot Setup
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/medifocal-firstboot.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

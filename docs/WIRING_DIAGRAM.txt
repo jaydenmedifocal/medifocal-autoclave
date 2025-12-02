@@ -1,0 +1,71 @@
+RASPBERRY PI 4 B / ZERO 2 W - USB MUX WIRING DIAGRAM
+====================================================
+
+USB Mux Board Connections:
+───────────────────────────
+
+  VCC  ────→  Pin 2  (5V Power)
+  GND  ────→  Pin 6  (Ground)
+  OE   ────→  Pin 6  (Ground) - Share with GND
+  S    ────→  Pin 11 (GPIO 17 / BCM 17)
+
+
+Raspberry Pi 4 B / Zero 2 W Pin Layout:
+────────────────────────────────────────
+
+     [1] 3.3V    [2] 5V  ←─── VCC
+     [3] GPIO2  [4] 5V
+     [5] GPIO3  [6] GND ←─── GND + OE
+     [7] GPIO4  [8] GPIO14
+     [9] GND   [10] GPIO15
+    [11] GPIO17 ←─── S (Control)
+    [13] GPIO27 [12] GPIO18
+    [15] GPIO22 [14] GND
+    [17] 3.3V   [16] GPIO23
+    [19] GPIO10 [18] GPIO24
+    [21] GPIO9  [20] GND
+    [23] GPIO11 [22] GPIO25
+    [25] GND    [24] GPIO8
+    [27] GPIO0  [26] GPIO1
+    [29] GPIO5  [28] GPIO7
+    [31] GPIO6  [30] GND
+    [33] GPIO13 [32] GPIO12
+    [35] GPIO19 [34] GND
+    [37] GPIO26 [36] GPIO16
+    [39] GND    [38] GPIO20
+    [40] GPIO21
+
+
+Control Logic:
+──────────────
+
+  GPIO 17 = HIGH (3.3V)  →  USB stick → Raspberry Pi (Port B)
+  GPIO 17 = LOW  (0V)    →  USB stick → Autoclave (Port A)
+
+
+Power Requirements:
+───────────────────
+
+  USB Mux typically draws: < 100mA @ 5V
+  Raspberry Pi 5V rail:   Can supply up to ~1.5A
+  Status: ✅ Sufficient power available
+
+
+Safety Features:
+────────────────
+
+  • OE tied to GND = Mux always enabled
+  • If Pi loses power → GPIO 17 goes LOW → Defaults to Autoclave
+  • Fail-safe: Autoclave always has access if system fails
+
+
+Raspberry Pi 4 B USB Ports:
+───────────────────────────
+
+  USB 3.0 (Blue) - Ports 1 & 2
+  USB 2.0 (Black) - Ports 3 & 4  ← Recommended for USB Mux
+
+  Connection: USB Mux "Micro USB B" → Any USB-A port on Pi 4 B
+  (Use USB 2.0 port for this application)
+
+

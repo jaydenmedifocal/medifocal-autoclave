@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medifocal Autoclave Control</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .status {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        .status-label {
+            font-weight: 600;
+            color: #555;
+        }
+        .status-value {
+            color: #333;
+        }
+        .status-value.online {
+            color: #10b981;
+            font-weight: 600;
+        }
+        .status-value.offline {
+            color: #ef4444;
+        }
+        .controls {
+            margin-top: 30px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .history {
+            margin-top: 30px;
+        }
+        .history-item {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .history-time {
+            color: #666;
+            font-size: 0.9em;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 Medifocal Autoclave Control</h1>
+        <p class="subtitle">Remote control for Raspberry Pi sync system</p>
+        
+        <div class="status">
+            <div class="status-item">
+                <span class="status-label">Pi Status:</span>
+                <span class="status-value" id="piStatus">Checking...</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Last Sync:</span>
+                <span class="status-value" id="lastSync">Never</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Files Uploaded:</span>
+                <span class="status-value" id="filesUploaded">0</span>
+            </div>
+            <div class="status-item" id="errorItem" style="display: none;">
+                <span class="status-label">Last Error:</span>
+                <span class="status-value" id="lastError" style="color: #ef4444;"></span>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" id="syncBtn" onclick="triggerSync()">
+                🔄 Trigger Sync Now
+            </button>
+            <button class="btn" id="statusBtn" onclick="checkStatus()">
+                📊 Refresh Status
+            </button>
+        </div>
+        
+        <div class="history">
+            <h2>Recent Activity</h2>
+            <div id="historyList" class="loading">Loading history...</div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "medifocal.firebaseapp.com",
+            projectId: "medifocal",
+            storageBucket: "medifocal.firebasestorage.app",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Check Pi status
+        function checkStatus() {
+            db.collection('status').doc('pi').get().then(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    document.getElementById('piStatus').textContent = data.online ? 'Online' : 'Offline';
+                    document.getElementById('piStatus').className = 'status-value ' + (data.online ? 'online' : 'offline');
+                    
+                    if (data.lastSync) {
+                        const syncDate = data.lastSync.toDate ? new Date(data.lastSync.toDate()) : new Date(data.lastSync * 1000);
+                        const statusText = data.lastStatus || 'Completed';
+                        document.getElementById('lastSync').innerHTML = syncDate.toLocaleString() + '<br><small style="color: #666;">' + statusText + '</small>';
+                    } else {
+                        document.getElementById('lastSync').textContent = 'Never';
+                    }
+                    
+                    document.getElementById('filesUploaded').textContent = data.filesUploaded || 0;
+                    
+                    // Show last error if any
+                    if (data.lastError) {
+                        const errorItem = document.getElementById('errorItem');
+                        const errorDiv = document.getElementById('lastError');
+                        if (errorItem && errorDiv) {
+                            errorDiv.textContent = data.lastError;
+                            errorItem.style.display = 'flex';
+                        }
+                    } else {
+                        const errorItem = document.getElementById('errorItem');
+                        if (errorItem) {
+                            errorItem.style.display = 'none';
+                        }
+                    }
+                } else {
+                    document.getElementById('piStatus').textContent = 'Offline';
+                    document.getElementById('piStatus').className = 'status-value offline';
+                }
+            });
+        }
+
+        // Trigger sync
+        function triggerSync() {
+            const btn = document.getElementById('syncBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending command...';
+            
+            db.collection('commands').add({
+                type: 'sync',
+                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                status: 'pending'
+            }).then(() => {
+                btn.textContent = '✅ Command Sent!';
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.textContent = '🔄 Trigger Sync Now';
+                }, 2000);
+            });
+        }
+
+        // Load history
+        function loadHistory() {
+            db.collection('sync_history')
+                .orderBy('timestamp', 'desc')
+                .limit(10)
+                .onSnapshot(snapshot => {
+                    const list = document.getElementById('historyList');
+                    if (snapshot.empty) {
+                        list.innerHTML = '<div class="loading">No sync history yet</div>';
+                        return;
+                    }
+                    
+                    list.innerHTML = '';
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        const item = document.createElement('div');
+                        item.className = 'history-item';
+                        const time = data.timestamp ? new Date(data.timestamp.toDate()).toLocaleString() : 'Unknown';
+                        const status = data.status || 'completed';
+                        const statusIcon = status === 'completed' ? '✅' : '❌';
+                        const statusColor = status === 'completed' ? '#10b981' : '#ef4444';
+                        
+                        let filesInfo = '';
+                        if (data.files && data.files.length > 0) {
+                            filesInfo = '<div style="margin-top: 8px; font-size: 0.9em;">';
+                            data.files.forEach(file => {
+                                filesInfo += `<div style="color: #666;">📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)</div>`;
+                            });
+                            filesInfo += '</div>';
+                        } else if (data.filesUploaded > 0) {
+                            filesInfo = `<div style="margin-top: 8px; color: #666;">${data.filesUploaded} file(s) uploaded</div>`;
+                        }
+                        
+                        const errorInfo = data.error ? `<div style="margin-top: 8px; color: #ef4444; font-size: 0.9em;">⚠️ ${data.error}</div>` : '';
+                        const detailsInfo = data.details ? `<details style="margin-top: 8px;"><summary style="cursor: pointer; color: #666;">View Details</summary><pre style="font-size: 0.8em; margin-top: 5px; background: #f5f5f5; padding: 10px; border-radius: 5px; overflow-x: auto;">${data.details}</pre></details>` : '';
+                        
+                        item.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <strong style="color: ${statusColor};">${statusIcon} ${status.toUpperCase()}</strong>
+                                </div>
+                                <div class="history-time">${time}</div>
+                            </div>
+                            ${filesInfo}
+                            ${errorInfo}
+                            ${detailsInfo}
+                        `;
+                        list.appendChild(item);
+                    });
+                });
+        }
+
+        // Initialize
+        checkStatus();
+        loadHistory();
+        setInterval(checkStatus, 30000); // Check every 30 seconds
+    </script>
+</body>
+</html>
+

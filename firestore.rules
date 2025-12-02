@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Commands collection - for sending commands to Raspberry Pi
+    match /commands/{commandId} {
+      allow read: if true;  // Pi can read commands
+      allow write: if true;  // Web interface can write commands
+    }
+    
+    // Status collection - for Pi to report status
+    match /status/{statusId} {
+      allow read: if true;  // Web interface can read status
+      allow write: if true;  // Pi can write status
+    }
+    
+    // Sync history - for tracking sync operations
+    match /sync_history/{syncId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}
+
+
+
+
+

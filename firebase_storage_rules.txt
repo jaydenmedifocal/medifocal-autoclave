@@ -1,0 +1,24 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Test folder - open access
+    match /test/{fileName} {
+      allow write: if true;
+      allow read: if true;
+    }
+    
+    // Autoclave folder - allow unauthenticated writes (for server-side scripts)
+    match /autoclave/{fileName} {
+      allow write: if true;  // Allow uploads without authentication
+      allow read: if true;   // Allow reads without authentication
+    }
+    
+  }
+}
+
+
+
+
+
